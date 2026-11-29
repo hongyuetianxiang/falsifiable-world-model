@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hongyuetianxiang/falsifiable-world-model/schema/prediction.schema.json",
+  "title": "FWM Prediction",
+  "type": "object",
+  "required": [
+    "id",
+    "createdAt",
+    "resolvesBy",
+    "question",
+    "resolutionCriteria",
+    "type",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^P-\\d{4}-\\d{4}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "resolvesBy": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 8
+    },
+    "resolutionCriteria": {
+      "type": "string",
+      "minLength": 12
+    },
+    "type": {
+      "enum": [
+        "binary",
+        "interval",
+        "direction"
+      ]
+    },
+    "probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "interval": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "direction": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "up",
+        "down",
+        "flat",
+        null
+      ]
+    },
+    "baseline": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "base_rate",
+            "market",
+            "model",
+            "none"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "open",
+        "resolved",
+        "void"
+      ]
+    },
+    "resolution": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "outcome",
+        "resolvedAt",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "type": [
+            "boolean",
+            "number",
+            "string"
+          ]
+        },
+        "resolvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "voidReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "relatedEvents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

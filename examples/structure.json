@@ -1,0 +1,192 @@
+{
+  "version": "0.1.0",
+  "asOf": "2026-11-29",
+  "couplings": [
+    {
+      "id": "CE-01",
+      "from": "T1",
+      "to": "T3",
+      "sign": "+",
+      "lagDays": [
+        60,
+        120
+      ],
+      "weight": 0.5,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Cheaper inference increases compute demand."
+    },
+    {
+      "id": "CE-02",
+      "from": "E1",
+      "to": "T3",
+      "sign": "+",
+      "lagDays": [
+        180,
+        360
+      ],
+      "weight": 0.6,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Firm power enables compute."
+    },
+    {
+      "id": "CE-03",
+      "from": "E2",
+      "to": "E1",
+      "sign": "-",
+      "lagDays": [
+        365,
+        730
+      ],
+      "weight": 0.5,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 2
+      },
+      "note": "Queue delays reduce firm capacity."
+    },
+    {
+      "id": "CE-04",
+      "from": "E3",
+      "to": "E2",
+      "sign": "-",
+      "lagDays": [
+        90,
+        180
+      ],
+      "weight": 0.4,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Higher power prices deter some queued projects."
+    },
+    {
+      "id": "CE-05",
+      "from": "T3",
+      "to": "E3",
+      "sign": "+",
+      "lagDays": [
+        120,
+        240
+      ],
+      "weight": 0.5,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Compute demand raises power prices."
+    },
+    {
+      "id": "CE-06",
+      "from": "M1",
+      "to": "T3",
+      "sign": "+",
+      "lagDays": [
+        90,
+        180
+      ],
+      "weight": 0.6,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Capex expands compute supply."
+    },
+    {
+      "id": "CE-07",
+      "from": "E3",
+      "to": "T3",
+      "sign": "-",
+      "lagDays": [
+        60,
+        180
+      ],
+      "weight": 0.4,
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "note": "Higher power prices slow compute growth."
+    }
+  ],
+  "loops": [
+    {
+      "id": "L1",
+      "path": [
+        "T3",
+        "E3",
+        "E2",
+        "E1",
+        "T3"
+      ],
+      "polarity": "reinforcing",
+      "note": "Compute demand → power price → queue → capacity → compute."
+    },
+    {
+      "id": "L2",
+      "path": [
+        "T3",
+        "E3",
+        "T3"
+      ],
+      "polarity": "balancing",
+      "note": "Power-price feedback slows compute growth."
+    }
+  ],
+  "thresholds": [
+    {
+      "id": "TH-1",
+      "variable": "T3",
+      "op": ">",
+      "value": 80,
+      "action": "Shift scenario weight toward 'compute crunch'.",
+      "status": "armed"
+    },
+    {
+      "id": "TH-2",
+      "variable": "E3",
+      "op": ">",
+      "value": 90,
+      "action": "Trigger a quarterly review of power-cost pass-through.",
+      "status": "armed"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "name": "Compute crunch",
+      "assumptions": {
+        "T3": "high",
+        "E1": "low"
+      },
+      "probability": 0.3,
+      "consistency": null
+    },
+    {
+      "id": "S2",
+      "name": "Easing",
+      "assumptions": {
+        "T3": "mid",
+        "E1": "high"
+      },
+      "probability": 0.45,
+      "consistency": null
+    },
+    {
+      "id": "S3",
+      "name": "Plateau",
+      "assumptions": {
+        "T3": "low",
+        "E1": "mid"
+      },
+      "probability": 0.25,
+      "consistency": null
+    }
+  ]
+}

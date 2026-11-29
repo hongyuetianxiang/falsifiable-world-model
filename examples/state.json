@@ -1,0 +1,214 @@
+{
+  "model": "FWM demo — grid capacity × compute supply",
+  "version": "0.1.0",
+  "asOf": "2026-11-29",
+  "domains": {
+    "tech": "Technology",
+    "energy": "Energy",
+    "money": "Money and finance",
+    "people": "People and society",
+    "institution": "Institutions and law",
+    "security": "Security",
+    "nature": "Nature"
+  },
+  "variables": [
+    {
+      "id": "T1",
+      "domain": "tech",
+      "label": "Frontier inference price",
+      "unit": "USD per million output tokens",
+      "gate": false,
+      "value": 50,
+      "range": [
+        30,
+        80
+      ],
+      "asOf": "2026-11",
+      "evidence": {
+        "sourceReliability": "A",
+        "contentCredibility": 2
+      },
+      "frequency": "quarterly",
+      "sources": [
+        "https://example.org/pricing"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "T2",
+      "domain": "tech",
+      "label": "Agent task horizon at 50% success",
+      "unit": "days",
+      "gate": false,
+      "value": 89,
+      "range": [
+        60,
+        150
+      ],
+      "asOf": "2026-11",
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 2
+      },
+      "frequency": "quarterly",
+      "sources": [
+        "https://example.org/benchmark"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "T3",
+      "domain": "tech",
+      "label": "Compute supply index",
+      "unit": "index (0–100)",
+      "gate": false,
+      "value": 62,
+      "range": [
+        50,
+        75
+      ],
+      "asOf": "2026-11",
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "frequency": "monthly",
+      "sources": [
+        "https://example.org/compute-index"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "E1",
+      "domain": "energy",
+      "label": "Firm grid capacity",
+      "unit": "GW",
+      "gate": false,
+      "value": 1200,
+      "range": [
+        1150,
+        1250
+      ],
+      "asOf": "2026-10",
+      "evidence": {
+        "sourceReliability": "A",
+        "contentCredibility": 2
+      },
+      "frequency": "annual",
+      "sources": [
+        "https://example.org/capacity"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "E2",
+      "domain": "energy",
+      "label": "Interconnection queue",
+      "unit": "GW",
+      "gate": false,
+      "value": 2600,
+      "range": [
+        2300,
+        2900
+      ],
+      "asOf": "2026-09",
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 2
+      },
+      "frequency": "quarterly",
+      "sources": [
+        "https://example.org/queue"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "E3",
+      "domain": "energy",
+      "label": "Industrial power price",
+      "unit": "USD per MWh",
+      "gate": false,
+      "value": 78,
+      "range": [
+        65,
+        95
+      ],
+      "asOf": "2026-10",
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "frequency": "monthly",
+      "sources": [
+        "https://example.org/power-price"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "M1",
+      "domain": "money",
+      "label": "AI data-center capex",
+      "unit": "USD billion per year",
+      "gate": false,
+      "value": 420,
+      "range": [
+        360,
+        480
+      ],
+      "asOf": "2026-Q3",
+      "evidence": {
+        "sourceReliability": "B",
+        "contentCredibility": 3
+      },
+      "frequency": "quarterly",
+      "sources": [
+        "https://example.org/capex"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "I1",
+      "domain": "institution",
+      "label": "Data-center permit time",
+      "unit": "months",
+      "gate": false,
+      "value": 30,
+      "range": [
+        24,
+        40
+      ],
+      "asOf": "2026-06",
+      "evidence": {
+        "sourceReliability": "C",
+        "contentCredibility": 4
+      },
+      "frequency": "annual",
+      "sources": [
+        "https://example.org/permitting"
+      ],
+      "status": "pending_verification"
+    },
+    {
+      "id": "G1",
+      "domain": "institution",
+      "label": "Firm power available for a new 1 GW campus within 36 months",
+      "unit": "0 = no, 1 = yes",
+      "gate": true,
+      "value": 1,
+      "range": [
+        0,
+        1
+      ],
+      "asOf": "2026-11",
+      "evidence": {
+        "sourceReliability": "A",
+        "contentCredibility": 2
+      },
+      "frequency": "quarterly",
+      "sources": [
+        "https://example.org/interconnection"
+      ],
+      "status": "verified"
+    }
+  ]
+}
