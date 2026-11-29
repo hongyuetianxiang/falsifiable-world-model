@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this methodology, cite it as below."
 type: software
 title: "Falsifiable World Model (FWM)"
-version: 0.1.1
+version: 0.2.0
 date-released: 2026-11-29
 license: MIT
 repository-code: "https://github.com/hongyuetianxiang/falsifiable-world-model"

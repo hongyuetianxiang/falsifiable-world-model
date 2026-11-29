@@ -1,24 +1,57 @@
 {
   "name": "falsifiable-world-model",
-  "version": "0.1.1",
-  "description": "A world model that can be proven wrong: named state, mounted events, decay, falsifiers, scored forecasts.",
+  "version": "0.2.0",
+  "description": "A world model that can be proven wrong: named state, mounted events, decay, falsifiers, and scored forecasts.",
   "type": "module",
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": ">=18"
+  "main": "./tools/lib.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./tools/lib.mjs"
+    },
+    "./cli": "./tools/fwm.mjs"
   },
+  "bin": {
+    "fwm": "./tools/fwm.mjs"
+  },
+  "files": [
+    "tools/",
+    "schema/",
+    "docs/",
+    "types/",
+    "examples/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CITATION.cff",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "test": "node tests/run.mjs",
     "demo": "node tools/fwm.mjs demo",
-    "validate": "node tools/fwm.mjs validate --data examples"
+    "validate": "node tools/fwm.mjs validate"
   },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hongyuetianxiang/falsifiable-world-model.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hongyuetianxiang/falsifiable-world-model/issues"
+  },
+  "homepage": "https://github.com/hongyuetianxiang/falsifiable-world-model",
   "keywords": [
     "world-model",
     "forecasting",
     "falsifiability",
     "brier-score",
-    "event-sourcing",
-    "decision-making"
-  ]
+    "decision-making",
+    "evidence"
+  ],
+  "author": "Hongyue Tianxiang",
+  "license": "MIT",
+  "private": true
 }

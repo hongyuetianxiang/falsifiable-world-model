@@ -11,8 +11,8 @@ export const RELIABILITY_WEIGHT = { A: 1.0, B: 0.8, C: 0.6, D: 0.4, E: 0.2, F: 0
 export const CREDIBILITY_WEIGHT = { 1: 1.0, 2: 0.9, 3: 0.75, 4: 0.55, 5: 0.3, 6: 0.1 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MONTH_RE = /^\d{4}-\d{2}$/;
-const YM_RE = /^\d{4}-(0[1-9]|1[0-2]|Q[1-4])(-\d{2})?$/;
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const QUARTER_RE = /^\d{4}-Q[1-4]$/;
 const VAR_ID_RE = /^[A-Z][A-Z0-9]*$/;
 const EVENT_ID_RE = /^EV-\d{8}-\d{3}$/;
 const PREDICTION_ID_RE = /^P-\d{4}-\d{4}$/;
@@ -21,7 +21,27 @@ const REVISION_ID_RE = /^REV-\d{4}-\d{4}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v) => typeof v === 'string';
-const dayNumber = (s) => Math.floor(Date.parse(s + 'T00:00:00Z') / 86400000);
+
+// Strict calendar validation: a regex match is not enough, because
+// 2026-02-31 would otherwise be normalized into March by Date.parse.
+export function isValidDate(s) {
+  if (!isStr(s) || !DATE_RE.test(s)) return false;
+  const y = Number(s.slice(0, 4));
+  const m = Number(s.slice(5, 7));
+  const d = Number(s.slice(8, 10));
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function isValidPointInTime(s) {
+  return isValidDate(s) || (isStr(s) && (MONTH_RE.test(s) || QUARTER_RE.test(s)));
+}
+
+const dayNumber = (s) => {
+  if (!isValidDate(s)) throw new Error('invalid date: ' + JSON.stringify(s));
+  return Math.floor(Date.parse(s + 'T00:00:00Z') / 86400000);
+};
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -60,8 +80,9 @@ export function loadData(dir) {
 }
 
 function checkDate(value, where, errors, allowMonth = false) {
-  if (!isStr(value) || !(allowMonth ? YM_RE.test(value) : DATE_RE.test(value))) {
-    errors.push(where + ': expected ' + (allowMonth ? 'YYYY-MM or YYYY-MM-DD' : 'YYYY-MM-DD') + ', got ' + JSON.stringify(value));
+  const ok = allowMonth ? isValidPointInTime(value) : isValidDate(value);
+  if (!ok) {
+    errors.push(where + ': expected ' + (allowMonth ? 'YYYY-MM, YYYY-Qn, or YYYY-MM-DD (valid calendar date)' : 'YYYY-MM-DD (valid calendar date)') + ', got ' + JSON.stringify(value));
     return false;
   }
   return true;
@@ -72,7 +93,7 @@ function checkEvidence(evidence, where, errors) {
     errors.push(where + ': evidence must be an object');
     return;
   }
-  if (!(evidence.sourceReliability in RELIABILITY_WEIGHT)) {
+  if (!Object.hasOwn(RELIABILITY_WEIGHT, evidence.sourceReliability)) {
     errors.push(where + ': sourceReliability must be A–F');
   }
   if (!Number.isInteger(evidence.contentCredibility) || evidence.contentCredibility < 1 || evidence.contentCredibility > 6) {
@@ -103,7 +124,7 @@ export function validateData(data) {
   }
   if (!isStr(state.model) || !state.model) errors.push('state.model must be a non-empty string');
   if (!isStr(state.version) || !state.version) errors.push('state.version must be a non-empty string');
-  checkDate(state.asOf, 'state.asOf', errors);
+  checkDate(state.asOf, 'state.asOf', errors, true);
   if (!isObj(state.domains) || Object.keys(state.domains).length === 0) {
     errors.push('state.domains must be a non-empty object');
   }
@@ -121,7 +142,7 @@ export function validateData(data) {
     if (!isStr(v.id) || !VAR_ID_RE.test(v.id)) errors.push(where + ': id must match ^[A-Z][A-Z0-9]*$');
     else if (varMap.has(v.id)) errors.push(where + ': duplicate variable id ' + v.id);
     else varMap.set(v.id, v);
-    if (!isStr(v.domain) || !isObj(state.domains) || !(v.domain in state.domains)) {
+    if (!isStr(v.domain) || !isObj(state.domains) || !Object.hasOwn(state.domains, v.domain)) {
       errors.push(where + ': domain must be one of state.domains');
     }
     if (!isStr(v.label) || !v.label) errors.push(where + ': label is required');
@@ -152,6 +173,7 @@ export function validateData(data) {
   const events = data.events.map((r) => r.value);
   uniqueIds(events, 'events.jsonl', errors);
   let activeEvents = 0;
+  let rejectedEvents = 0;
 
   for (const [i, e] of events.entries()) {
     const where = 'events.jsonl:' + data.events[i].line;
@@ -160,7 +182,7 @@ export function validateData(data) {
     for (const f of ['tEvent', 'tObs']) checkDate(e[f], where + '.' + f, errors);
     if (e.tObs && e.tEvent && e.tObs < e.tEvent) warnings.push(where + ': tObs is before tEvent');
     if (!['day', 'month', 'approx'].includes(e.datePrecision)) errors.push(where + ': datePrecision must be day|month|approx');
-    if (!isStr(e.domain) || !isObj(state.domains) || !(e.domain in state.domains)) errors.push(where + ': domain must be one of state.domains');
+    if (!isStr(e.domain) || !isObj(state.domains) || !Object.hasOwn(state.domains, e.domain)) errors.push(where + ': domain must be one of state.domains');
     if (!EVENT_TYPES.includes(e.type)) errors.push(where + ': type must be one of ' + EVENT_TYPES.join('|'));
     if (!['P0', 'P1', 'P2', 'P3'].includes(e.priority)) errors.push(where + ': priority must be P0–P3');
     if (!isStr(e.statement) || e.statement.length < 12) errors.push(where + ': statement must be at least 12 characters');
@@ -179,7 +201,15 @@ export function validateData(data) {
       checkDate(e.magnitude.asOf, where + '.magnitude.asOf', errors, true);
     }
     if (!isNum(e.surprise) || e.surprise < 0 || e.surprise > 1) errors.push(where + ': surprise must be 0–1');
-    if (!Array.isArray(e.pathways) || e.pathways.length === 0) {
+    const rejected = e.status === 'rejected';
+    if (!Array.isArray(e.pathways)) {
+      errors.push(where + ': pathways must be an array');
+    } else if (rejected) {
+      if (e.pathways.length > 0) errors.push(where + ': a rejected event must not carry pathways');
+      if (!isStr(e.rejectionReason) || e.rejectionReason.length < 20) {
+        errors.push(where + ': a rejected event requires rejectionReason (at least 20 characters)');
+      }
+    } else if (e.pathways.length === 0) {
       errors.push(where + ': pathways must contain at least one mounted pathway (mount or reject)');
     } else {
       for (const [j, p] of e.pathways.entries()) {
@@ -189,7 +219,9 @@ export function validateData(data) {
         if (!isStr(p.to) || !varMap.has(p.to)) errors.push(pw + ': to must reference a state variable id');
         if (!['+', '-', '±'].includes(p.sign)) errors.push(pw + ': sign must be +, -, or ±');
         if (!Number.isInteger(p.lagDays) || p.lagDays < 0) errors.push(pw + ': lagDays must be an integer >= 0');
-        if (p.elasticity !== undefined && p.elasticity !== null && !isNum(p.elasticity)) errors.push(pw + ': elasticity must be a number or null');
+        if (p.elasticity !== undefined && p.elasticity !== null && (!isNum(p.elasticity) || p.elasticity < 0 || p.elasticity > 2)) {
+          errors.push(pw + ': elasticity must be null or a number in [0, 2]');
+        }
         checkEvidence(p.evidence, pw + '.evidence', errors);
       }
     }
@@ -205,8 +237,12 @@ export function validateData(data) {
         if (s.retrievedAt !== undefined) checkDate(s.retrievedAt, where + '.source[' + j + '].retrievedAt', errors);
       }
     }
-    if (!['active', 'decaying', 'retracted', 'superseded'].includes(e.status)) errors.push(where + ': status must be active|decaying|retracted|superseded');
+    if (!['active', 'decaying', 'retracted', 'superseded', 'rejected'].includes(e.status)) {
+      errors.push(where + ': status must be active|decaying|retracted|superseded|rejected');
+    }
     if (e.status === 'active' || e.status === 'decaying') activeEvents++;
+    if (e.status === 'rejected') rejectedEvents++;
+    if (e.status !== 'rejected' && e.rejectionReason !== undefined) warnings.push(where + ': rejectionReason on a non-rejected event is ignored');
     if (e.supersedes !== undefined && e.supersedes !== null && !isStr(e.supersedes)) errors.push(where + ': supersedes must be a string or null');
   }
 
@@ -418,6 +454,7 @@ export function validateData(data) {
       pendingRatio,
       events: events.length,
       activeEvents,
+      rejectedEvents,
       predictions: predictions.length,
       resolved: resolvedCount,
       open: openCount,
@@ -442,37 +479,169 @@ export function decayData(data, asOf) {
   const asOfDay = dayNumber(asOf);
   const byVariable = new Map();
   const eventRows = [];
+  const pending = [];
+  const undetermined = [];
 
   for (const { value: e, line } of data.events) {
-    if (e.status === 'retracted' || e.status === 'superseded') continue;
+    if (['retracted', 'superseded', 'rejected'].includes(e.status)) continue;
     const t = dayNumber(e.tEvent);
     const ageDays = asOfDay - t;
     if (ageDays < 0) {
       warnings.push('events.jsonl:' + line + ': ' + e.id + ' is in the future; skipped');
       continue;
     }
-    const decay = Math.pow(0.5, ageDays / e.halfLifeDays);
+    const eventDecay = Math.pow(0.5, ageDays / e.halfLifeDays);
+    const salience = 0.5 + 0.5 * e.surprise;
     let eventPressure = 0;
-    for (const p of e.pathways) {
-      if (p.sign === '±') continue;
+    let eventPending = 0;
+    let eventUndetermined = 0;
+
+    for (const [j, p] of e.pathways.entries()) {
+      const lagDays = p.lagDays ?? 0;
+      const effectiveAgeDays = ageDays - lagDays;
+      const pathwayDecay = effectiveAgeDays < 0 ? null : Math.pow(0.5, effectiveAgeDays / e.halfLifeDays);
+      const base = {
+        eventId: e.id,
+        variable: p.to,
+        via: p.via,
+        sign: p.sign,
+        lagDays,
+        ageDays,
+        effectiveAgeDays: Math.max(0, effectiveAgeDays),
+        daysUntilActive: Math.max(0, -effectiveAgeDays),
+        decay: pathwayDecay,
+        pressure: 0
+      };
+
+      if (effectiveAgeDays < 0) {
+        eventPending++;
+        pending.push({ ...base, status: 'pending' });
+        if (!byVariable.has(p.to)) byVariable.set(p.to, []);
+        byVariable.get(p.to).push({ ...base, status: 'pending' });
+        continue;
+      }
+
+      if (p.sign === '±') {
+        eventUndetermined++;
+        undetermined.push({ ...base, status: 'undetermined' });
+        if (!byVariable.has(p.to)) byVariable.set(p.to, []);
+        byVariable.get(p.to).push({ ...base, status: 'undetermined' });
+        continue;
+      }
+
       const sign = p.sign === '+' ? 1 : -1;
-      const elasticity = p.elasticity === null || p.elasticity === undefined ? 0.5 : Math.min(2, Math.abs(p.elasticity));
-      const salience = 0.5 + 0.5 * e.surprise;
-      const pressure = sign * elasticity * evidenceWeight(p.evidence) * salience * decay;
+      const rawElasticity = p.elasticity ?? 0.5;
+      const elasticity = isNum(rawElasticity) && rawElasticity >= 0 ? Math.min(2, rawElasticity) : 0.5;
+      const pressure = sign * elasticity * evidenceWeight(p.evidence) * salience * pathwayDecay;
       eventPressure += pressure;
       if (!byVariable.has(p.to)) byVariable.set(p.to, []);
-      byVariable.get(p.to).push({ eventId: e.id, pressure, decay, ageDays, sign });
+      byVariable.get(p.to).push({ ...base, pressure, status: 'active' });
     }
-    eventRows.push({ id: e.id, ageDays, halfLifeDays: e.halfLifeDays, decay, pressure: eventPressure });
+
+    eventRows.push({
+      id: e.id,
+      ageDays,
+      halfLifeDays: e.halfLifeDays,
+      decay: eventDecay,
+      pressure: eventPressure,
+      pending: eventPending,
+      undetermined: eventUndetermined
+    });
   }
 
+  const statusRank = { active: 0, pending: 1, undetermined: 2 };
   const variables = [...byVariable.entries()].map(([id, contributions]) => {
-    contributions.sort((a, b) => Math.abs(b.pressure) - Math.abs(a.pressure));
+    contributions.sort((a, b) => (statusRank[a.status] - statusRank[b.status]) || (Math.abs(b.pressure) - Math.abs(a.pressure)));
     return { id, pressure: contributions.reduce((s, c) => s + c.pressure, 0), contributions };
-  }).sort((a, b) => Math.abs(b.pressure) - Math.abs(a.pressure));
+  }).sort((a, b) => Math.abs(b.pressure) - Math.abs(a.pressure) || a.id.localeCompare(b.id));
 
-  eventRows.sort((a, b) => Math.abs(b.pressure) - Math.abs(a.pressure));
-  return { asOf, events: eventRows, variables, warnings };
+  eventRows.sort((a, b) => Math.abs(b.pressure) - Math.abs(a.pressure) || a.id.localeCompare(b.id));
+  return { asOf, events: eventRows, variables, pending, undetermined, warnings };
+}
+
+const LOG_CLIP = 1e-15;
+
+export function logLoss(probability, outcome) {
+  const p = Math.min(1 - LOG_CLIP, Math.max(LOG_CLIP, probability));
+  return -(outcome * Math.log(p) + (1 - outcome) * Math.log(1 - p));
+}
+
+export function wilsonInterval(successes, n, z = 1.96) {
+  if (!Number.isInteger(n) || n <= 0) return null;
+  const p = successes / n;
+  const z2 = z * z;
+  const denominator = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denominator;
+  const half = (z * Math.sqrt((p * (1 - p) / n) + z2 / (4 * n * n))) / denominator;
+  return [Math.max(0, center - half), Math.min(1, center + half)];
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function random() {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function quantile(sorted, q) {
+  if (sorted.length === 0) return null;
+  const position = (sorted.length - 1) * q;
+  const base = Math.floor(position);
+  const rest = position - base;
+  return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+}
+
+function mean(values) {
+  return values.length ? values.reduce((s, v) => s + v, 0) / values.length : null;
+}
+
+// Deterministic bootstrap: the same data always yields the same interval.
+function bootstrapMeanCI(values, reps = 2000, seed = 42) {
+  if (values.length < 2) return null;
+  const random = mulberry32(seed);
+  const means = [];
+  for (let r = 0; r < reps; r++) {
+    let sum = 0;
+    for (let i = 0; i < values.length; i++) sum += values[Math.floor(random() * values.length)];
+    means.push(sum / values.length);
+  }
+  means.sort((a, b) => a - b);
+  return { reps, low: quantile(means, 0.025), high: quantile(means, 0.975) };
+}
+
+function bootstrapSkillCI(pairs, reps = 2000, seed = 43) {
+  if (pairs.length < 2) return null;
+  const random = mulberry32(seed);
+  const bss = [];
+  const llss = [];
+  for (let r = 0; r < reps; r++) {
+    let mb = 0;
+    let mbase = 0;
+    let mll = 0;
+    let mllBase = 0;
+    for (let i = 0; i < pairs.length; i++) {
+      const row = pairs[Math.floor(random() * pairs.length)];
+      mb += (row.p - row.o) ** 2;
+      mbase += (row.b - row.o) ** 2;
+      mll += logLoss(row.p, row.o);
+      mllBase += logLoss(row.b, row.o);
+    }
+    mb /= pairs.length;
+    mbase /= pairs.length;
+    mll /= pairs.length;
+    mllBase /= pairs.length;
+    if (mbase > 0) bss.push(1 - mb / mbase);
+    if (mllBase > 0) llss.push(1 - mll / mllBase);
+  }
+  return {
+    reps,
+    bss: bss.length ? { low: quantile(bss.sort((a, b) => a - b), 0.025), high: quantile(bss.sort((a, b) => a - b), 0.975) } : null,
+    logLoss: llss.length ? { low: quantile(llss.sort((a, b) => a - b), 0.025), high: quantile(llss.sort((a, b) => a - b), 0.975) } : null
+  };
 }
 
 export function scoreData(data) {
@@ -488,14 +657,16 @@ export function scoreData(data) {
       if (typeof y !== 'boolean') { warnings.push('predictions.jsonl:' + line + ': binary outcome is not boolean; skipped'); continue; }
       const o = y ? 1 : 0;
       const s = (p.probability - o) ** 2;
-      results.push({ id: p.id, type: 'binary', probability: p.probability, outcome: y, brier: s });
-      brier.push({ id: p.id, p: p.probability, o, score: s });
+      const ll = logLoss(p.probability, o);
+      results.push({ id: p.id, type: 'binary', probability: p.probability, outcome: y, brier: s, logLoss: ll });
+      brier.push({ id: p.id, p: p.probability, o, score: s, ll });
     } else if (p.type === 'direction') {
       if (!['up', 'down', 'flat'].includes(y)) { warnings.push('predictions.jsonl:' + line + ': direction outcome invalid; skipped'); continue; }
       const o = y === p.direction ? 1 : 0;
       const s = (p.probability - o) ** 2;
-      results.push({ id: p.id, type: 'direction', direction: p.direction, probability: p.probability, outcome: y, hit: !!o, brier: s });
-      brier.push({ id: p.id, p: p.probability, o, score: s });
+      const ll = logLoss(p.probability, o);
+      results.push({ id: p.id, type: 'direction', direction: p.direction, probability: p.probability, outcome: y, hit: !!o, brier: s, logLoss: ll });
+      brier.push({ id: p.id, p: p.probability, o, score: s, ll });
     } else if (p.type === 'interval') {
       if (!isNum(y)) { warnings.push('predictions.jsonl:' + line + ': interval outcome is not a number; skipped'); continue; }
       const [lo, hi] = p.interval;
@@ -511,10 +682,14 @@ export function scoreData(data) {
   }
 
   const nBrier = brier.length;
-  const meanBrier = nBrier ? brier.reduce((s, r) => s + r.score, 0) / nBrier : null;
+  const brierScores = brier.map((r) => r.score);
+  const logLosses = brier.map((r) => r.ll);
+  const meanBrier = mean(brierScores);
+  const meanLogLoss = mean(logLosses);
   const nInterval = interval.length;
-  const meanInterval = nInterval ? interval.reduce((s, r) => s + r.score, 0) / nInterval : null;
-  const coverage = nInterval ? interval.filter((r) => r.covered).length / nInterval : null;
+  const meanInterval = mean(interval.map((r) => r.score));
+  const covered = interval.filter((r) => r.covered).length;
+  const coverage = nInterval ? covered / nInterval : null;
 
   const bins = [
     { lo: 0, hi: 0.2 }, { lo: 0.2, hi: 0.4 }, { lo: 0.4, hi: 0.6 },
@@ -525,11 +700,17 @@ export function scoreData(data) {
     b.n += 1; b.sumP += r.p; b.sumO += r.o;
   }
   const calibration = bins.filter((b) => b.n > 0).map((b) => ({
-    lo: b.lo, hi: Math.min(1, b.hi), n: b.n, meanForecast: b.sumP / b.n, observed: b.sumO / b.n
+    lo: b.lo,
+    hi: Math.min(1, b.hi),
+    n: b.n,
+    meanForecast: b.sumP / b.n,
+    observed: b.sumO / b.n,
+    observedCI: wilsonInterval(b.sumO, b.n)
   }));
   let ece = null;
   if (nBrier > 0) {
     ece = calibration.reduce((s, b) => s + (b.n / nBrier) * Math.abs(b.meanForecast - b.observed), 0);
+    if (nBrier < 20) warnings.push('calibration: only ' + nBrier + ' resolved probability forecasts (<20); ECE and binned calibration are indicative only');
   }
 
   const pairs = [];
@@ -544,9 +725,22 @@ export function scoreData(data) {
   }
   let skill = null;
   if (pairs.length > 0) {
-    const mb = pairs.reduce((s, r) => s + (r.p - r.o) ** 2, 0) / pairs.length;
-    const mbase = pairs.reduce((s, r) => s + (r.b - r.o) ** 2, 0) / pairs.length;
-    skill = { n: pairs.length, modelBrier: mb, baselineBrier: mbase, brierSkillScore: mbase === 0 ? null : 1 - mb / mbase };
+    const mb = mean(pairs.map((r) => (r.p - r.o) ** 2));
+    const mbase = mean(pairs.map((r) => (r.b - r.o) ** 2));
+    const mll = mean(pairs.map((r) => logLoss(r.p, r.o)));
+    const mllBase = mean(pairs.map((r) => logLoss(r.b, r.o)));
+    const skillCI = bootstrapSkillCI(pairs);
+    skill = {
+      n: pairs.length,
+      modelBrier: mb,
+      baselineBrier: mbase,
+      brierSkillScore: mbase === 0 ? null : 1 - mb / mbase,
+      modelLogLoss: mll,
+      baselineLogLoss: mllBase,
+      logLossSkillScore: mllBase === 0 ? null : 1 - mll / mllBase,
+      bssCI: skillCI ? skillCI.bss : null,
+      logLossSkillCI: skillCI ? skillCI.logLoss : null
+    };
   }
 
   return {
@@ -555,12 +749,18 @@ export function scoreData(data) {
       resolved: results.length,
       nBrier,
       meanBrier,
+      meanBrierCI: bootstrapMeanCI(brierScores),
+      meanLogLoss,
+      meanLogLossCI: bootstrapMeanCI(logLosses, 2000, 44),
       nInterval,
       meanInterval,
+      meanIntervalCI: bootstrapMeanCI(interval.map((r) => r.score), 2000, 45),
       coverage,
+      coverageCI: wilsonInterval(covered, nInterval),
       ece,
       insufficientBrier: nBrier < 5,
-      insufficientInterval: nInterval < 5
+      insufficientInterval: nInterval < 5,
+      insufficientCalibration: nBrier < 20
     },
     calibration,
     skill,

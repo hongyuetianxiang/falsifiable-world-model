@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a validator, CLI, or scoring defect
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include secrets or private data. A minimal dataset is more useful than a screenshot.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `node tools/fwm.mjs version`, or the commit SHA.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or code
+      description: The exact command or import that reproduces the problem.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the full error text and exit code.
+    validations:
+      required: true
+  - type: textarea
+    id: minimal
+    attributes:
+      label: Minimal reproduction
+      description: The smallest data file or diff that triggers the issue. Redact private values.
+      render: json
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I ran `node tests/run.mjs` and the failure is not covered by an existing test.
+          required: false
+        - label: This is not a security vulnerability (those go through SECURITY.md).
+          required: true

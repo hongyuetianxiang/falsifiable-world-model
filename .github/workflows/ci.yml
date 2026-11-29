@@ -7,12 +7,18 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node-version }}
       - name: Run self-tests
         run: node tests/run.mjs
-      - name: Run demo
+      - name: Validate the example dataset
+        run: node tools/fwm.mjs validate --data examples
+      - name: Run the demo
         run: node tools/fwm.mjs demo --as-of 2026-11-29

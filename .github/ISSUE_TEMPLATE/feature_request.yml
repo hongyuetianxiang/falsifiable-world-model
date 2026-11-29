@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a method, schema, or tooling change
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        FWM is a methodology first. Describe the failure the current method cannot represent before proposing a feature.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can the current five commitments not represent, or what mistake do they fail to catch?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Schema field, validator rule, scoring change, or documentation change.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including doing nothing, or handling it outside the data contract.
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or example
+      description: A real case, a citation with a retrieval date, or a minimal example.
+    validations:
+      required: false
+  - type: checkboxes
+    id: compatibility
+    attributes:
+      label: Compatibility
+      options:
+        - label: This changes the meaning of an existing field or score (requires a method revision and changelog entry).
+          required: false
+        - label: I am willing to open a pull request with tests.
+          required: false
