@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadData, validateData, decayData, scoreData } from './lib.mjs';
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_DATA = path.resolve(here, '..', 'examples');
 const n3 = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(3));
 const n2 = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(2));
 
@@ -103,7 +105,7 @@ function flag(argv, name, fallback) {
 
 export function main(argv = process.argv.slice(2), out = (s) => console.log(s), err = (s) => console.error(s)) {
   const cmd = argv[0] || 'help';
-  const dataDir = flag(argv, 'data', 'examples');
+  const dataDir = flag(argv, 'data', DEFAULT_DATA);
   const asOf = flag(argv, 'as-of', new Date().toISOString().slice(0, 10));
   const json = argv.includes('--json');
 
@@ -186,7 +188,7 @@ export function main(argv = process.argv.slice(2), out = (s) => console.log(s), 
     out('  node tools/fwm.mjs score    [--data DIR] [--json]');
     out('  node tools/fwm.mjs demo     [--data DIR] [--as-of YYYY-MM-DD] [--json]');
     out('');
-    out('  --data defaults to examples/. validate exits 1 on errors.');
+    out("  --data defaults to this repository's examples/ directory. validate exits 1 on errors.");
     out('  decay and score refuse to run on invalid data.');
     return 0;
   }

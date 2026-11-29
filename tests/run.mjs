@@ -8,6 +8,8 @@ import { main } from '../tools/fwm.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const examples = path.resolve(here, '..', 'examples');
+// Keep relative --data arguments stable when the test file is invoked by absolute path.
+process.chdir(path.resolve(here, '..'));
 
 let passed = 0;
 const failures = [];
@@ -163,6 +165,18 @@ test('CLI demo --json returns machine-readable sections', () => {
   assert.equal(parsed.validation.ok, true);
   assert.ok(parsed.decay.variables.length > 0);
   assert.ok(parsed.score.results.length > 0);
+});
+
+test('CLI demo does not depend on the caller cwd', () => {
+  const old = process.cwd();
+  try {
+    process.chdir(os.tmpdir());
+    const r = runCli(['demo', '--as-of', '2026-11-29', '--json']);
+    assert.equal(r.code, 0);
+    assert.equal(JSON.parse(r.out).validation.ok, true);
+  } finally {
+    process.chdir(old);
+  }
 });
 
 test('CLI rejects a malformed --as-of', () => {

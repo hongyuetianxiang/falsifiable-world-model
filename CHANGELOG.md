@@ -2,6 +2,13 @@
 
 All notable changes to FWM are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-11-29
+
+### Fixed
+
+- The CLI's default `--data` now resolves to the repository's `examples/` directory regardless of the caller's working directory.
+- `tests/run.mjs` now runs from the repository root and includes a regression test for invoking the CLI from another directory. The suite has 17 tests.
+
 ## [0.1.0] — 2026-11-29
 
 First public release.

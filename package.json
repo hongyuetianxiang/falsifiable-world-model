@@ -1,6 +1,6 @@
 {
   "name": "falsifiable-world-model",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A world model that can be proven wrong: named state, mounted events, decay, falsifiers, scored forecasts.",
   "type": "module",
   "private": true,

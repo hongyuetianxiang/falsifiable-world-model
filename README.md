@@ -99,7 +99,7 @@ Analysts and researchers who maintain a long-running view of a domain; forecaste
 
 ## Status
 
-v0.1.0. The method is extracted from the author's private **Liquid World Model (LWM)** research system, generalized and stripped of personal data. All example data is synthetic. The schema may change before v1.0.
+v0.1.1. The method is extracted from the author's private **Liquid World Model (LWM)** research system, generalized and stripped of personal data. All example data is synthetic. The schema may change before v1.0.
 
 ## License
 
